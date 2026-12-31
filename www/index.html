@@ -1,0 +1,2330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>Sevenfold Showdown</title>
+  <style>
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Chakra Petch';
+      src: url('assets/fonts/ChakraPetch-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg-obsidian: #0a0e18;
+      --panel-bg: rgba(12, 17, 30, 0.88);
+      --panel-border: rgba(212, 175, 55, 0.36);
+      --gold: #fbbf24;
+      --gold-soft: #fde68a;
+      --crimson: #f43f5e;
+      --emerald: #34d399;
+      --azure: #38bdf8;
+      --amethyst: #c084fc;
+      --text-main: #f8fafc;
+      --text-dim: #94a3b8;
+      --card-w: 114px;
+      --card-h: 148px;
+      --hand-w: 110px;
+      --hand-h: 140px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-obsidian);
+      color: var(--text-main);
+      font-family: 'Chakra Petch', sans-serif;
+    }
+
+    #vfx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ---------------- TOP HUD BAR ---------------- */
+    #top-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 48px;
+      padding: 6px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.48);
+      flex-shrink: 0;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rank-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .rank-emblem {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #090d16;
+      box-shadow: 0 0 10px currentColor;
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .score-pip {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(148, 163, 184, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .score-pip.win-player {
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .score-pip.win-ai {
+      background: var(--crimson);
+      box-shadow: 0 0 8px var(--crimson);
+    }
+
+    .phase-banner {
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: var(--gold-soft);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .coin-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--gold);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      min-width: 40px;
+      min-height: 40px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover, .icon-btn:focus-visible {
+      border-color: var(--gold);
+      background: rgba(30, 41, 59, 0.95);
+      outline: none;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ---------------- BATTLE ARENA ---------------- */
+    #battle-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      padding-top: 6px;
+      gap: 6px;
+    }
+
+    .rival-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .rival-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+    }
+
+    .decay-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(192, 132, 252, 0.15);
+      border: 1px solid rgba(192, 132, 252, 0.45);
+      color: #e9d5ff;
+    }
+
+    .arena-board {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .lanes-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      width: 100%;
+    }
+
+    .lane-slot {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: 12px;
+      border: 2px dashed rgba(148, 163, 184, 0.3);
+      background: rgba(10, 15, 28, 0.52);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, transform 0.16s ease;
+    }
+
+    .lane-slot .lane-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: rgba(148, 163, 184, 0.55);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: center;
+      padding: 4px;
+    }
+
+    .lane-slot.deployable {
+      cursor: pointer;
+      border: 2px solid var(--gold);
+      background: rgba(251, 191, 36, 0.12);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.35), inset 0 0 14px rgba(251, 191, 36, 0.18);
+      animation: pulseSlot 1.25s infinite ease-in-out;
+    }
+
+    .lane-slot.deployable:hover {
+      transform: translateY(-3px);
+      background: rgba(251, 191, 36, 0.22);
+    }
+
+    @keyframes pulseSlot {
+      0%, 100% { box-shadow: 0 0 12px rgba(251, 191, 36, 0.28), inset 0 0 10px rgba(251, 191, 36, 0.14); }
+      50% { box-shadow: 0 0 24px rgba(251, 191, 36, 0.62), inset 0 0 18px rgba(251, 191, 36, 0.28); }
+    }
+
+    .center-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      min-height: 46px;
+    }
+
+    .prompt-chip {
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(12, 17, 30, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      font-size: 13px;
+      color: #e2e8f0;
+      text-align: center;
+      max-width: 360px;
+    }
+
+    .btn-primary {
+      min-height: 44px;
+      padding: 10px 24px;
+      border-radius: 12px;
+      border: 1px solid rgba(254, 240, 138, 0.75);
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 55%, #b45309 100%);
+      color: #0b101b;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.42);
+      transition: transform 0.12s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 26px rgba(251, 191, 36, 0.6);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-clash-ready {
+      background: linear-gradient(135deg, #fb7185 0%, #e11d48 55%, #be123c 100%);
+      border-color: rgba(253, 164, 175, 0.85);
+      color: #ffffff;
+      box-shadow: 0 6px 22px rgba(244, 63, 94, 0.55);
+      animation: clashPulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes clashPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    .btn-secondary {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.42);
+      background: rgba(15, 23, 42, 0.88);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--gold);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ---------------- HAND TRAY ---------------- */
+    .hand-tray {
+      background: rgba(10, 14, 24, 0.86);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 14px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hand-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dim);
+      padding: 0 4px;
+    }
+
+    .hand-cards {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding: 6px 4px 2px;
+      scrollbar-width: thin;
+    }
+
+    /* ---------------- SLEEK CARD FRAME ---------------- */
+    .game-card {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: 11px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: #101624;
+      border: 2px solid var(--rarity-border, #6b7280);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65), 0 0 14px var(--rarity-glow, rgba(156, 163, 175, 0.4));
+      overflow: hidden;
+      flex-shrink: 0;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .game-card.in-hand {
+      width: var(--hand-w);
+      height: var(--hand-h);
+      cursor: pointer;
+    }
+
+    .game-card.in-hand:hover {
+      transform: translateY(-6px);
+    }
+
+    .game-card.selected {
+      transform: translateY(-10px) scale(1.04) !important;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78), 0 0 24px var(--gold), 0 0 0 2px var(--gold);
+      z-index: 4;
+    }
+
+    .game-card.rarity-mythic {
+      animation: mythicGlow 2.2s infinite ease-in-out;
+    }
+
+    @keyframes mythicGlow {
+      0%, 100% { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), 0 0 16px rgba(244, 63, 94, 0.72); }
+      50% { box-shadow: 0 4px 22px rgba(0, 0, 0, 0.75), 0 0 28px rgba(244, 63, 94, 1); }
+    }
+
+    .game-card.rarity-diamond {
+      border-width: 2.5px;
+      border-color: #a5f3fc;
+      background: linear-gradient(160deg, #0b2235 0%, #101624 48%, #1a1736 100%);
+      animation: diamondGlow 2.4s infinite ease-in-out;
+    }
+
+    .game-card.rarity-diamond .card-rarity-strip {
+      height: 5px;
+      background: linear-gradient(90deg, #22d3ee, #e0f2fe, #c084fc, #67e8f9, #e0f2fe);
+      background-size: 220% 100%;
+      animation: diamondShimmer 2.8s linear infinite;
+    }
+
+    .game-card.rarity-diamond .card-rarity-tag {
+      background: linear-gradient(135deg, rgba(6, 78, 99, 0.94), rgba(59, 7, 100, 0.88));
+      border-color: #a5f3fc;
+      color: #e0f2fe;
+      text-shadow: 0 0 8px rgba(103, 232, 249, 0.9);
+    }
+
+    @keyframes diamondGlow {
+      0%, 100% {
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.78), 0 0 18px rgba(103, 232, 249, 0.85), 0 0 32px rgba(192, 132, 252, 0.42);
+      }
+      50% {
+        box-shadow: 0 6px 26px rgba(0, 0, 0, 0.82), 0 0 30px rgba(165, 243, 252, 1), 0 0 44px rgba(56, 189, 248, 0.75);
+      }
+    }
+
+    @keyframes diamondShimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 220% 50%; }
+    }
+
+    .card-rarity-strip {
+      height: 4px;
+      width: 100%;
+      background: var(--rarity-color, #9ca3af);
+      flex-shrink: 0;
+    }
+
+    .card-art-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      background: #0b101b;
+    }
+
+    .card-art {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+    }
+
+    .card-art-vignette {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6, 9, 18, 0.15) 0%, rgba(6, 9, 18, 0) 45%, rgba(6, 9, 18, 0.88) 100%);
+      pointer-events: none;
+    }
+
+    .card-role-tag {
+      position: absolute;
+      bottom: 3px;
+      left: 4px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(6, 9, 18, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #f8fafc;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      line-height: 1.1;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-role-tag.role-tank {
+      background: rgba(23, 37, 84, 0.9);
+      border-color: #60a5fa;
+      color: #bfdbfe;
+    }
+
+    .card-role-tag.role-damage {
+      background: rgba(136, 19, 55, 0.9);
+      border-color: #fb7185;
+      color: #fecdd3;
+    }
+
+    .card-role-tag.role-healer {
+      background: rgba(6, 78, 59, 0.92);
+      border-color: #34d399;
+      color: #a7f3d0;
+    }
+
+    .role-summary-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .role-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .role-pill.role-tank {
+      background: rgba(30, 64, 175, 0.3);
+      border: 1px solid rgba(96, 165, 250, 0.65);
+      color: #bfdbfe;
+    }
+
+    .role-pill.role-damage {
+      background: rgba(159, 18, 57, 0.3);
+      border: 1px solid rgba(251, 113, 133, 0.65);
+      color: #fecdd3;
+    }
+
+    .role-pill.role-healer {
+      background: rgba(6, 95, 70, 0.34);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+    }
+
+    .card-rarity-tag {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(6, 9, 18, 0.82);
+      border: 1px solid var(--rarity-border, #6b7280);
+      color: var(--rarity-color, #9ca3af);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .card-footer {
+      padding: 4px 5px 5px;
+      background: linear-gradient(180deg, #121a2c 0%, #0b101c 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .card-name {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.12;
+      color: #f8fafc;
+      text-align: center;
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+
+    .card-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .stat-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-width: 34px;
+      padding: 2px 4px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .stat-atk {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      color: #fde68a;
+    }
+
+    .stat-hp {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+    }
+
+    .stat-hp.damaged {
+      background: rgba(244, 63, 94, 0.24);
+      border-color: rgba(244, 63, 94, 0.78);
+      color: #fecdd3;
+    }
+
+    /* ---------------- OVERLAYS (TITLE, SHOP, GAMEOVER, RULES) ---------------- */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      background: rgba(5, 8, 16, 0.72);
+      backdrop-filter: blur(5px);
+      pointer-events: auto;
+      overflow-y: auto;
+    }
+
+    .modal-card {
+      width: min(760px, 100%);
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(16, 23, 40, 0.96) 0%, rgba(10, 14, 24, 0.98) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.48);
+      border-radius: 18px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 40px rgba(251, 191, 36, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .title-hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .title-main {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 48px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, #fde68a 58%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(245, 158, 11, 0.25);
+    }
+
+    .title-sub {
+      margin: 0;
+      font-size: 14px;
+      color: #cbd5e1;
+      max-width: 520px;
+      line-height: 1.45;
+    }
+
+    .rank-card-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      flex-wrap: wrap;
+    }
+
+    .rank-crest-lg {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: #090d16;
+      flex-shrink: 0;
+      box-shadow: 0 0 22px currentColor;
+    }
+
+    .rank-progress-wrap {
+      flex: 1;
+      min-width: 180px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .rank-bar-track {
+      height: 10px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .rank-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rarity-legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .rarity-chip {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid currentColor;
+      background: rgba(10, 14, 24, 0.78);
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+
+    .rule-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 13px;
+      line-height: 1.38;
+      color: #e2e8f0;
+    }
+
+    .rule-box strong {
+      display: block;
+      color: var(--gold-soft);
+      margin-bottom: 2px;
+      font-size: 13px;
+    }
+
+    /* ---------------- SHOP ---------------- */
+    .shop-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .payout-banner {
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+
+    .shop-offers-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .shop-offer-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .shop-offer-col.pending-buy {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.14);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.28);
+    }
+
+    .shop-buy-btn {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(251, 191, 36, 0.65);
+      background: rgba(251, 191, 36, 0.2);
+      color: var(--gold-soft);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .shop-buy-btn:hover:not(:disabled) {
+      background: rgba(251, 191, 36, 0.36);
+    }
+
+    .shop-buy-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .shop-deck-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(10, 14, 24, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+
+    .shop-deck-cards {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px;
+      justify-content: center;
+    }
+
+    .deck-slot-wrap {
+      cursor: default;
+      border-radius: 12px;
+      transition: transform 0.14s ease;
+    }
+
+    .deck-slot-wrap.replaceable {
+      cursor: pointer;
+      outline: 2px solid var(--gold);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.45);
+    }
+
+    .deck-slot-wrap.replaceable:hover {
+      transform: translateY(-4px);
+    }
+
+    .shop-actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------------- CARD CODEX ---------------- */
+    .codex-tier-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+
+    .codex-tier-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .codex-cards-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    /* ---------------- TITLE VAULT STRIP ---------------- */
+    .title-vault-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .vault-stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    .vault-stat-pill.coins {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(251, 191, 36, 0.55);
+      color: var(--gold);
+    }
+
+    .vault-stat-pill.deck-ready {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+
+    .vault-stat-pill.deck-incomplete {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fda4af;
+    }
+
+    /* ---------------- PERMANENT CARD SHOP ---------------- */
+    .filter-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-tab {
+      min-height: 36px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.34);
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+    }
+
+    .filter-tab:hover {
+      border-color: var(--gold);
+    }
+
+    .filter-tab.active {
+      background: rgba(251, 191, 36, 0.22);
+      border-color: var(--gold);
+      color: var(--gold-soft);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.28);
+    }
+
+    .perm-shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+      gap: 10px;
+    }
+
+    .perm-shop-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .perm-shop-item.owned {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 42, 38, 0.42);
+    }
+
+    .perm-shop-item .game-card {
+      width: var(--hand-w);
+      height: var(--hand-h);
+    }
+
+    .card-status-badge {
+      position: absolute;
+      top: 22px;
+      right: 4px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      z-index: 2;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .card-status-badge.owned {
+      background: rgba(16, 185, 129, 0.92);
+      color: #06281e;
+    }
+
+    .card-status-badge.in-deck {
+      background: rgba(251, 191, 36, 0.96);
+      color: #1c1303;
+    }
+
+    .perm-owned-pill {
+      width: 100%;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      color: #a7f3d0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .perm-shop-feedback {
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--emerald);
+      text-align: center;
+    }
+
+    /* ---------------- 7-CARD DECK BUILDER ---------------- */
+    .deck-slots-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: rgba(10, 14, 24, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+    }
+
+    .deck-builder-slot {
+      position: relative;
+      width: var(--hand-w);
+      height: var(--hand-h);
+      border-radius: 11px;
+      border: 2px dashed rgba(148, 163, 184, 0.36);
+      background: rgba(15, 23, 42, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .deck-builder-slot.filled {
+      border: none;
+      background: transparent;
+    }
+
+    .deck-builder-slot.filled:hover {
+      transform: translateY(-4px);
+    }
+
+    .deck-remove-chip {
+      position: absolute;
+      top: -6px;
+      left: -6px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #e11d48;
+      border: 1.5px solid #fda4af;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      pointer-events: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .collection-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .collection-card-wrap {
+      position: relative;
+      cursor: pointer;
+      border-radius: 12px;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+
+    .collection-card-wrap:hover {
+      transform: translateY(-4px);
+    }
+
+    .collection-card-wrap.equipped .game-card {
+      outline: 2px solid var(--gold);
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+    }
+
+    /* ---------------- POST-MATCH COIN REWARD ---------------- */
+    .coin-reward-panel {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.16) 0%, rgba(217, 119, 6, 0.12) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .coin-reward-total {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.03em;
+    }
+
+    .coin-reward-breakdown {
+      font-size: 13px;
+      color: #fde68a;
+    }
+
+    .coin-reward-balance {
+      font-size: 12px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    /* ---------------- BOARD MODE ---------------- */
+    #board-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      gap: 6px;
+    }
+
+    .board-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 46px;
+      padding: 6px 12px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.48);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .board-title-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+    }
+
+    .board-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 2px 0;
+    }
+
+    .board-grid {
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 640px;
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      grid-template-rows: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+      position: relative;
+    }
+
+    .board-tile {
+      position: relative;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3px 4px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+
+    .board-tile.tile-start {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.34) 0%, rgba(15, 23, 42, 0.94) 100%);
+      border-color: var(--gold);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.38);
+    }
+
+    .board-tile.tile-card {
+      background: linear-gradient(160deg, rgba(15, 23, 42, 0.92) 0%, var(--tile-tint, rgba(56, 189, 248, 0.22)) 100%);
+      border-color: var(--tile-border, #38bdf8);
+      box-shadow: 0 0 14px var(--tile-glow, rgba(56, 189, 248, 0.4));
+    }
+
+    .board-tile.tile-card.collected {
+      opacity: 0.56;
+      filter: grayscale(0.45);
+      box-shadow: none;
+    }
+
+    .board-tile.tile-enemy {
+      background: linear-gradient(160deg, rgba(136, 19, 55, 0.45) 0%, rgba(15, 23, 42, 0.94) 100%);
+      border-color: rgba(244, 63, 94, 0.72);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.28);
+    }
+
+    .board-tile.tile-coins {
+      background: linear-gradient(160deg, rgba(180, 83, 9, 0.34) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border-color: rgba(251, 191, 36, 0.62);
+    }
+
+    .board-tile.tile-active {
+      border-color: #fde68a !important;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.78), inset 0 0 12px rgba(251, 191, 36, 0.24) !important;
+      transform: scale(1.03);
+      z-index: 4;
+    }
+
+    .tile-header-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(203, 213, 225, 0.75);
+      line-height: 1;
+      z-index: 2;
+    }
+
+    .tile-type-pill {
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      background: rgba(6, 9, 18, 0.78);
+    }
+
+    .tile-art-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .tile-center-icon {
+      font-size: 18px;
+      line-height: 1;
+      z-index: 2;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .tile-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      text-align: center;
+      line-height: 1.08;
+      z-index: 2;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+      max-width: 100%;
+      overflow-wrap: break-word;
+    }
+
+    .tile-claimed-stamp {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-12deg);
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.92);
+      color: #052e16;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .tile-tokens-tray {
+      position: absolute;
+      inset: 2px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      align-content: center;
+      gap: 3px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .board-token {
+      min-width: 24px;
+      height: 24px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--tok-color, #fbbf24);
+      border: 2px solid #ffffff;
+      color: #090d16;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 10px var(--tok-color, #fbbf24);
+      transition: transform 0.14s ease;
+    }
+
+    .board-token.is-player {
+      min-width: 28px;
+      height: 28px;
+      font-size: 10px;
+      border-width: 2.5px;
+      border-color: #fef9c3;
+      z-index: 6;
+    }
+
+    .board-token.active-turn {
+      animation: tokenBounce 0.9s infinite ease-in-out;
+    }
+
+    @keyframes tokenBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-4px) scale(1.1); }
+    }
+
+    /* Center Hub inside the 9x7 perimeter */
+    .board-center-hub {
+      grid-column: 2 / 9;
+      grid-row: 2 / 7;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(12, 18, 34, 0.92) 0%, rgba(8, 12, 22, 0.96) 100%);
+      border: 1.5px solid rgba(251, 191, 36, 0.36);
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.65), 0 12px 32px rgba(0, 0, 0, 0.5);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      overflow: hidden;
+    }
+
+    .board-standings {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .standing-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .standing-pill.active {
+      border-color: var(--tok-color, #fbbf24);
+      box-shadow: 0 0 14px var(--tok-color, rgba(251, 191, 36, 0.65));
+      transform: translateY(-1px);
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .standing-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--tok-color, #fbbf24);
+      border: 1.5px solid #ffffff;
+      flex-shrink: 0;
+    }
+
+    .board-dice-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .board-status-banner {
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fef08a;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      max-width: 520px;
+      line-height: 1.3;
+    }
+
+    .dice-controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .dice-pair {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .die-face {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #f8fafc 0%, #cbd5e1 100%);
+      border: 2px solid #fbbf24;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), inset 0 2px 4px rgba(255, 255, 255, 0.9);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 7px;
+      gap: 2px;
+      place-items: center;
+    }
+
+    .die-pip {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #0f172a;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+    }
+
+    .die-pip.on {
+      opacity: 1;
+    }
+
+    .dice-total-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: var(--gold-soft);
+      font-size: 13px;
+      font-weight: 700;
+      min-width: 68px;
+      text-align: center;
+    }
+
+    .board-legend {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .board-mobile-standings {
+      display: none;
+    }
+
+    /* ---------------- RESPONSIVE: COMPACT DESKTOP / MOBILE LANDSCAPE ---------------- */
+    @media (max-width: 960px) {
+      :root {
+        --card-w: 96px;
+        --card-h: 126px;
+        --hand-w: 90px;
+        --hand-h: 118px;
+      }
+
+      .lanes-row {
+        gap: 12px;
+      }
+
+      .shop-offers-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .board-grid {
+        gap: 3px;
+      }
+
+      .tile-label {
+        font-size: 8.5px;
+      }
+
+      .die-face {
+        width: 48px;
+        height: 48px;
+        padding: 5px;
+      }
+
+      .die-pip {
+        width: 8px;
+        height: 8px;
+      }
+    }
+
+    @media (max-height: 500px) {
+      :root {
+        --card-w: 84px;
+        --card-h: 82px;
+        --hand-w: 80px;
+        --hand-h: 78px;
+      }
+
+      #ui-root {
+        padding: 4px 8px;
+      }
+
+      #top-hud {
+        min-height: 36px;
+        padding: 3px 8px;
+        gap: 6px;
+      }
+
+      .rank-pill, .score-pill, .coin-pill {
+        font-size: 12px;
+        padding: 2px 8px;
+      }
+
+      .phase-banner {
+        font-size: 11px;
+        padding: 3px 10px;
+      }
+
+      .icon-btn {
+        min-width: 34px;
+        min-height: 34px;
+        font-size: 12px;
+      }
+
+      #battle-screen {
+        padding-top: 3px;
+        gap: 3px;
+      }
+
+      .rival-bar, .hand-header {
+        display: none;
+      }
+
+      .arena-board {
+        gap: 4px;
+      }
+
+      .lanes-row {
+        gap: 14px;
+      }
+
+      .center-controls {
+        min-height: 34px;
+        gap: 10px;
+      }
+
+      .prompt-chip {
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+
+      .btn-primary {
+        min-height: 36px;
+        padding: 6px 18px;
+        font-size: 14px;
+      }
+
+      .hand-tray {
+        padding: 4px 8px;
+        gap: 0;
+      }
+
+      .hand-cards {
+        padding: 2px;
+        gap: 6px;
+      }
+
+      .card-rarity-tag, .card-role-tag {
+        display: none;
+      }
+
+      .card-footer {
+        padding: 2px 3px 3px;
+        gap: 2px;
+      }
+
+      .card-name {
+        font-size: 9px;
+      }
+
+      .stat-badge {
+        font-size: 9px;
+        min-width: 24px;
+        padding: 1px 3px;
+      }
+
+      .modal-card {
+        padding: 12px 16px;
+        gap: 8px;
+        max-height: 96dvh;
+      }
+
+      .title-main {
+        font-size: 26px;
+      }
+
+      .title-sub, #title-overlay .rules-grid {
+        display: none;
+      }
+
+      .rank-card-panel {
+        padding: 8px 12px;
+        gap: 10px;
+      }
+
+      .rank-crest-lg {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
+      }
+
+      .board-top-bar {
+        min-height: 36px;
+        padding: 3px 8px;
+      }
+
+      .board-legend, .tile-header-row {
+        display: none;
+      }
+
+      .board-center-hub {
+        padding: 6px 10px;
+        gap: 4px;
+      }
+
+      .board-status-banner {
+        font-size: 12px;
+        padding: 3px 10px;
+      }
+
+      .die-face {
+        width: 40px;
+        height: 40px;
+        padding: 4px;
+      }
+
+      .die-pip {
+        width: 7px;
+        height: 7px;
+      }
+
+      .standing-pill {
+        padding: 2px 6px;
+        font-size: 10px;
+      }
+
+      .tile-label {
+        font-size: 7.5px;
+      }
+
+      .board-token {
+        min-width: 18px;
+        height: 18px;
+        font-size: 7px;
+      }
+
+      .board-token.is-player {
+        min-width: 21px;
+        height: 21px;
+        font-size: 8px;
+      }
+    }
+
+    /* ---------------- RESPONSIVE: MOBILE PORTRAIT ---------------- */
+    @media (max-width: 560px) {
+      :root {
+        --card-w: 98px;
+        --card-h: 132px;
+        --hand-w: 86px;
+        --hand-h: 116px;
+      }
+
+      #ui-root {
+        padding: max(10px, env(safe-area-inset-top)) 8px max(10px, env(safe-area-inset-bottom)) 8px;
+      }
+
+      #top-hud {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        padding: 6px 8px;
+        gap: 6px;
+      }
+
+      .phase-banner {
+        order: 3;
+        width: 100%;
+        font-size: 13px;
+      }
+
+      .lanes-row {
+        gap: 8px;
+      }
+
+      .center-controls {
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .hand-cards {
+        justify-content: flex-start;
+        padding-bottom: 6px;
+      }
+
+      .modal-card {
+        padding: 16px 14px;
+      }
+
+      .shop-deck-cards {
+        justify-content: flex-start;
+      }
+
+      .board-grid {
+        height: 54dvh;
+        min-height: 360px;
+        gap: 2px;
+      }
+
+      .board-tile {
+        border-radius: 6px;
+        padding: 2px;
+      }
+
+      .tile-header-row, .tile-label {
+        display: none;
+      }
+
+      .tile-center-icon {
+        font-size: 14px;
+      }
+
+      .board-token {
+        min-width: 16px;
+        height: 16px;
+        font-size: 7px;
+        padding: 0 2px;
+        border-width: 1.5px;
+      }
+
+      .board-token.is-player {
+        min-width: 20px;
+        height: 20px;
+        font-size: 8px;
+      }
+
+      .board-center-hub {
+        padding: 8px 6px;
+        justify-content: center;
+      }
+
+      .board-center-hub .board-standings,
+      .board-center-hub .board-legend {
+        display: none;
+      }
+
+      .board-mobile-standings {
+        display: flex;
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px;
+        border-radius: 12px;
+        background: var(--panel-bg);
+        border: 1px solid var(--panel-border);
+      }
+
+      .board-status-banner {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+
+      .die-face {
+        width: 44px;
+        height: 44px;
+        padding: 5px;
+      }
+
+      .die-pip {
+        width: 7.5px;
+        height: 7.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="vfx-canvas"></canvas>
+
+  <div id="ui-root">
+    <!-- Persistent Top HUD (visible during playing / shop) -->
+    <header id="top-hud" class="interactive hidden">
+      <div class="hud-group">
+        <div id="hud-rank-pill" class="rank-pill"></div>
+        <div id="hud-round-pill" class="score-pill"></div>
+      </div>
+      <div id="hud-phase-banner" class="phase-banner">Deploy Phase</div>
+      <div class="hud-group">
+        <div id="hud-coin-pill" class="coin-pill">0 Coins</div>
+        <button id="btn-rules" class="icon-btn" type="button" aria-label="Game Rules">?</button>
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle Sound">SFX</button>
+      </div>
+    </header>
+
+    <!-- Live Battle Screen -->
+    <main id="battle-screen" class="hidden">
+      <div class="rival-bar">
+        <span id="rival-hand-pill" class="rival-badge">Rival Hand: 7/7</span>
+        <span class="decay-badge">End of Turn: -1 HP Decay</span>
+      </div>
+
+      <section class="arena-board">
+        <div id="ai-lanes" class="lanes-row"></div>
+
+        <div class="center-controls interactive">
+          <div id="turn-prompt" class="prompt-chip">Tap a card below, then tap an open lane.</div>
+          <button id="btn-clash" class="btn-primary" type="button">Clash!</button>
+        </div>
+
+        <div id="player-lanes" class="lanes-row"></div>
+      </section>
+
+      <section class="hand-tray interactive">
+        <div class="hand-header">
+          <span id="player-hand-label">Your 7-Card Hand</span>
+          <span id="hand-hint">Tap to select • Double-tap for quick deploy</span>
+        </div>
+        <div id="player-hand" class="hand-cards"></div>
+      </section>
+    </main>
+
+    <!-- Board Game Mode Screen -->
+    <main id="board-screen" class="hidden">
+      <header class="board-top-bar interactive">
+        <div class="hud-group">
+          <span class="board-title-badge">Board Showdown</span>
+          <span id="board-round-pill" class="score-pill">Round 1</span>
+          <span id="board-cards-pill" class="vault-stat-pill">Cards Claimed: 0 / 8</span>
+        </div>
+        <div class="hud-group">
+          <span id="board-coins-pill" class="coin-pill">15 Coins</span>
+          <button id="btn-board-deck" class="btn-secondary" type="button" style="min-height:38px; padding:5px 12px; font-size:13px;">
+            Deck Builder
+          </button>
+          <button id="btn-board-shop" class="btn-secondary" type="button" style="min-height:38px; padding:5px 12px; font-size:13px;">
+            Card Shop
+          </button>
+          <button id="btn-board-reset" class="icon-btn" type="button" title="Generate a fresh board">New Board</button>
+          <button id="btn-board-menu" class="icon-btn" type="button">Menu</button>
+          <button id="btn-board-mute" class="icon-btn" type="button" aria-label="Toggle Sound">SFX</button>
+        </div>
+      </header>
+
+      <section class="board-stage">
+        <div id="board-grid" class="board-grid">
+          <!-- 28 perimeter tiles injected dynamically -->
+          <div class="board-center-hub interactive">
+            <div id="board-standings" class="board-standings"></div>
+
+            <div class="board-dice-zone">
+              <div id="board-status-banner" class="board-status-banner">
+                Your turn! Roll 2 Dice from the Start line.
+              </div>
+              <div class="dice-controls-row">
+                <div class="dice-pair" aria-label="Two 6-sided dice">
+                  <div id="board-die-1" class="die-face"></div>
+                  <div id="board-die-2" class="die-face"></div>
+                </div>
+                <span id="board-dice-total" class="dice-total-badge">2d6: —</span>
+                <button id="btn-roll-dice" class="btn-primary" type="button" style="min-width:168px;">
+                  Roll 2 Dice
+                </button>
+              </div>
+            </div>
+
+            <div class="board-legend">
+              <span class="legend-item"><span class="legend-swatch" style="background:#fbbf24;"></span>START (+15c)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8;"></span>Card Pickup</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#f43f5e;"></span>Map Enemy Battle</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#d97706;"></span>Coin Cache</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:#c084fc;"></span>Same Tile = Rival Clash</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="board-mobile-standings" class="board-mobile-standings interactive"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Title Screen Overlay -->
+  <div id="title-overlay" class="overlay-backdrop">
+    <div class="modal-card">
+      <div class="title-hero">
+        <div class="title-kicker">Competitive Tactical Card Battler</div>
+        <h1 class="title-main">Sevenfold Showdown</h1>
+        <p class="title-sub">
+          Build your permanent 7-card battle deck, clash across 3 lanes before end-of-turn decay claims the board, explore Board Mode with 2 dice and 4 rivals, and climb from Bronze to Grandmaster.
+        </p>
+      </div>
+
+      <div id="title-rank-panel" class="rank-card-panel"></div>
+
+      <div id="title-vault-bar" class="title-vault-bar">
+        <span id="title-coins-pill" class="vault-stat-pill coins">15 Coins</span>
+        <span id="title-collection-pill" class="vault-stat-pill">Collection: 7 / 42</span>
+        <span id="title-deck-pill" class="vault-stat-pill deck-ready">Battle Deck: 7 / 7 Ready</span>
+      </div>
+
+      <div class="rarity-legend" id="title-rarity-legend"></div>
+
+      <div class="rules-grid">
+        <div class="rule-box">
+          <strong>3 Tactical Roles</strong>
+          <b>Tanks</b> absorb heavy hits, <b>Damage</b> shatters foes fast, and <b>Healers</b> restore HP to active allies each turn.
+        </div>
+        <div class="rule-box">
+          <strong>Board Mode (2d6 + 4 Rivals)</strong>
+          Roll 2 dice around the track, clash with rivals &amp; map enemies, and claim rare cards straight into your collection.
+        </div>
+        <div class="rule-box">
+          <strong>-1 HP Decay</strong>
+          Surviving board cards lose 1 HP after every clash—pair Tanks with Healers to outlast rivals.
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:4px;">
+        <button id="btn-play-ranked" class="btn-primary" type="button" style="min-width:190px; font-size:17px;">
+          Play Ranked
+        </button>
+        <button id="btn-open-board" class="btn-primary" type="button" style="min-width:180px; font-size:17px; background: linear-gradient(135deg, #38bdf8 0%, #0284c7 55%, #0369a1 100%); border-color: rgba(186, 230, 253, 0.85); color: #061322; box-shadow: 0 6px 20px rgba(56, 189, 248, 0.4);">
+          Board Mode
+        </button>
+        <button id="btn-open-perm-shop" class="btn-secondary" type="button">
+          Card Shop
+        </button>
+        <button id="btn-open-deck-builder" class="btn-secondary" type="button">
+          Deck Builder
+        </button>
+        <button id="btn-open-codex" class="btn-secondary" type="button">
+          Card Codex
+        </button>
+        <button id="btn-title-mute" class="btn-secondary" type="button">
+          Sound: ON
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Between-Round Shop Overlay -->
+  <div id="shop-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card" style="width:min(860px, 100%);">
+      <div class="shop-header">
+        <div>
+          <div class="title-kicker" style="text-align:left;">Between Rounds</div>
+          <h2 style="margin:2px 0 0; font-size:24px; letter-spacing:0.04em;">Tactician's Card Shop</h2>
+        </div>
+        <div id="shop-coins-badge" class="coin-pill" style="font-size:16px;">0 Coins</div>
+      </div>
+
+      <div id="shop-payout-banner" class="payout-banner"></div>
+
+      <div id="shop-offers" class="shop-offers-grid"></div>
+
+      <div class="shop-deck-strip">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <strong id="shop-deck-prompt" style="font-size:14px; color:#fde68a;">Your 7-Card Deck</strong>
+          <button id="btn-replace-weakest" class="btn-secondary hidden" type="button" style="min-height:36px; padding:4px 12px; font-size:13px;">
+            Auto-Replace Weakest
+          </button>
+        </div>
+        <div id="shop-deck-cards" class="shop-deck-cards"></div>
+      </div>
+
+      <div class="shop-actions-row">
+        <button id="btn-reroll-shop" class="btn-secondary" type="button">Reroll Shop (3 Coins)</button>
+        <button id="btn-next-round" class="btn-primary" type="button">Start Next Round</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match Result / Ranked Ladder Overlay -->
+  <div id="gameover-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card" style="width:min(620px, 100%);">
+      <div class="title-hero">
+        <div id="result-kicker" class="title-kicker">Ranked Match Complete</div>
+        <h2 id="result-heading" class="title-main" style="font-size:38px;">Victory</h2>
+        <p id="result-score-line" class="title-sub" style="font-size:16px; font-weight:700;"></p>
+      </div>
+
+      <div id="result-coin-reward" class="coin-reward-panel">
+        <div id="result-coin-total" class="coin-reward-total">+60 Coins Earned!</div>
+        <div id="result-coin-breakdown" class="coin-reward-breakdown"></div>
+        <div id="result-coin-balance" class="coin-reward-balance"></div>
+      </div>
+
+      <div id="result-rank-panel" class="rank-card-panel"></div>
+
+      <div id="result-promo-banner" class="payout-banner hidden" style="justify-content:center; font-weight:700;"></div>
+
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:4px;">
+        <button id="btn-return-board" class="btn-primary hidden" type="button" style="min-width:200px;">
+          Return to Board
+        </button>
+        <button id="btn-play-again" class="btn-primary" type="button" style="min-width:180px;">
+          Play Ranked Again
+        </button>
+        <button id="btn-gameover-shop" class="btn-secondary" type="button">
+          Card Shop
+        </button>
+        <button id="btn-gameover-deck" class="btn-secondary" type="button">
+          Deck Builder
+        </button>
+        <button id="btn-back-title" class="btn-secondary" type="button">
+          Main Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Board Card Claim Celebration Modal -->
+  <div id="board-claim-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card" style="width:min(460px, 100%); align-items:center; text-align:center;">
+      <div class="title-kicker" id="board-claim-kicker">Card Claimed!</div>
+      <h2 id="board-claim-heading" style="margin:0; font-size:26px; color:#fde68a;">Added to Your Collection</h2>
+      <div id="board-claim-card-slot" style="display:flex; justify-content:center; padding:6px 0;"></div>
+      <p id="board-claim-desc" style="margin:0; font-size:14px; color:#cbd5e1; line-height:1.4;"></p>
+      <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:4px;">
+        <button id="btn-claim-continue" class="btn-primary" type="button" style="min-width:160px;">
+          Continue
+        </button>
+        <button id="btn-claim-equip" class="btn-secondary" type="button">
+          Open Deck Builder
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Permanent Card Shop Modal -->
+  <div id="perm-shop-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card" style="width:min(940px, 100%);">
+      <div class="shop-header">
+        <div>
+          <div class="title-kicker" style="text-align:left;">Permanent Collection</div>
+          <h2 style="margin:2px 0 0; font-size:24px; color:#fde68a;">Card Shop</h2>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span id="perm-shop-owned-pill" class="vault-stat-pill">Owned: 7 / 42</span>
+          <span id="perm-shop-coins-badge" class="coin-pill" style="font-size:15px;">15 Coins</span>
+          <button id="btn-perm-shop-to-deck" class="btn-secondary" type="button" style="min-height:40px; padding:6px 12px;">
+            Deck Builder
+          </button>
+          <button id="btn-close-perm-shop" class="icon-btn" type="button">Close</button>
+        </div>
+      </div>
+
+      <div id="perm-shop-filters" class="filter-tabs"></div>
+      <div id="perm-shop-role-filters" class="filter-tabs"></div>
+
+      <div id="perm-shop-feedback" class="perm-shop-feedback"></div>
+
+      <div id="perm-shop-content" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  <!-- 7-Card Deck Builder Modal -->
+  <div id="deck-builder-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card" style="width:min(940px, 100%);">
+      <div class="shop-header">
+        <div>
+          <div class="title-kicker" style="text-align:left;">Choose 7 Cards For Battle</div>
+          <h2 style="margin:2px 0 0; font-size:24px; color:#fde68a;">7-Card Deck Builder</h2>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span id="deck-builder-count-pill" class="vault-stat-pill deck-ready">7 / 7 Selected</span>
+          <button id="btn-deck-autofill" class="btn-secondary" type="button" style="min-height:40px; padding:6px 12px;">
+            Auto-Fill Strongest
+          </button>
+          <button id="btn-deck-to-shop" class="btn-secondary" type="button" style="min-height:40px; padding:6px 12px;">
+            Card Shop
+          </button>
+          <button id="btn-close-deck-builder" class="icon-btn" type="button">Close</button>
+        </div>
+      </div>
+
+      <div id="deck-builder-status" class="perm-shop-feedback" style="color:#fde68a;"></div>
+
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong style="font-size:14px; color:#fde68a; letter-spacing:0.04em; text-transform:uppercase;">Active Battle Deck</strong>
+            <div id="deck-builder-role-summary" class="role-summary-bar"></div>
+          </div>
+          <button id="btn-deck-start-battle" class="btn-primary" type="button" style="min-height:40px; padding:6px 18px; font-size:14px;">
+            Battle With This Deck
+          </button>
+        </div>
+        <div id="deck-builder-slots" class="deck-slots-grid"></div>
+      </div>
+
+      <div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+          <strong id="deck-collection-heading" style="font-size:14px; color:#cbd5e1; letter-spacing:0.04em; text-transform:uppercase;">Your Owned Cards (Tap to equip / unequip)</strong>
+          <div id="deck-builder-role-filters" class="filter-tabs"></div>
+        </div>
+        <div id="deck-builder-collection" class="collection-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Rules Modal -->
+  <div id="rules-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card" style="width:min(560px, 100%);">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h2 style="margin:0; font-size:22px; color:#fde68a;">How to Play</h2>
+        <button id="btn-close-rules" class="icon-btn" type="button">Close</button>
+      </div>
+      <div class="rules-grid">
+        <div class="rule-box">
+          <strong>1. Build &amp; Deploy</strong>
+          Pick 7 owned cards in the Deck Builder. Deploy 1 card per turn into an open lane.
+        </div>
+        <div class="rule-box">
+          <strong>2. Three Card Roles</strong>
+          <b>🛡 Tank</b> (High HP), <b>⚔ Damage</b> (High ATK), and <b>✚ Healer</b> (restores HP to active allies after clash!).
+        </div>
+        <div class="rule-box">
+          <strong>3. Clash, Heal &amp; Decay</strong>
+          Press <b>Clash!</b> Opposing cards trade ATK, surviving Healers pulse +HP to friendly board cards, then all survivors lose 1 HP decay.
+        </div>
+        <div class="rule-box">
+          <strong>4. 7 Tiers (Grey → Diamond)</strong>
+          Earn generous coins after every match (win or loss) to unlock all 42 cards including apex <b>Diamond</b> champions.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Codex Modal -->
+  <div id="codex-overlay" class="overlay-backdrop hidden">
+    <div class="modal-card" style="width:min(900px, 100%);">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+        <div>
+          <h2 style="margin:0; font-size:22px; color:#fde68a;">Card Codex</h2>
+          <div id="codex-subtitle" style="font-size:13px; color:#94a3b8;">42 Distinct Cards across 7 Rarity Tiers</div>
+        </div>
+        <button id="btn-close-codex" class="icon-btn" type="button">Close</button>
+      </div>
+      <div id="codex-role-filters" class="filter-tabs"></div>
+      <div id="codex-content" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+  </div>
+
+  <script src="dist/bundle.js"></script>
+</body>
+</html>
